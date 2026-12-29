@@ -6,12 +6,12 @@ use crate::Error;
 
 pub fn read<T: DeserializeOwned>(reader: impl Read) -> Result<T, Error> {
     let reader = BufReader::new(reader);
-    Ok(serde_yaml::from_reader(reader)?)
+    Ok(yaml_serde::from_reader(reader)?)
 }
 
 pub fn write<T: Serialize>(writer: impl Write, record: &T) -> Result<(), Error> {
     let mut writer = BufWriter::new(writer);
-    serde_yaml::to_writer(&mut writer, record)?;
+    yaml_serde::to_writer(&mut writer, record)?;
     writer.flush()?;
     Ok(())
 }
@@ -23,7 +23,10 @@ mod test {
     use serde::Serialize;
 
     use super::write;
-    use crate::Error;
+    use crate::{
+        DataFormat, Error, read_record_from_reader, read_records_from_reader,
+        write_records_to_writer,
+    };
 
     /// Writer that succeeds on every write but fails on flush, so a
     /// correct implementation must surface the flush error instead of
@@ -47,6 +50,27 @@ mod test {
     struct Point {
         x: i32,
         y: i32,
+    }
+
+    #[test]
+    fn test_yaml_records_round_trip() -> Result<(), Error> {
+        let records = [
+            serde_json::json!({"name": "null", "values": [1, 2]}),
+            serde_json::json!({"name": "first\nsecond", "values": []}),
+        ];
+        let mut bytes = Vec::new();
+        write_records_to_writer(&mut bytes, &records, DataFormat::Yaml)?;
+        let result: Vec<serde_json::Value> =
+            read_records_from_reader(bytes.as_slice(), DataFormat::Yaml)?;
+        assert_eq!(result, records);
+        Ok(())
+    }
+
+    #[test]
+    fn test_invalid_yaml_preserves_location() {
+        let input = b"values: [1, 2";
+        let result = read_record_from_reader::<serde_json::Value>(&input[..], DataFormat::Yaml);
+        assert!(matches!(result, Err(Error::Yaml(err)) if err.location().is_some()));
     }
 
     #[test]

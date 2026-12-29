@@ -17,7 +17,7 @@ pub enum Error {
     Csv(#[from] csv::Error),
     #[cfg(feature = "yaml")]
     #[error("YAML error: {0}")]
-    Yaml(#[from] serde_yaml::Error),
+    Yaml(#[from] yaml_serde::Error),
     #[cfg(feature = "messagepack")]
     #[error("MessagePack decode error: {0}")]
     MessagePackDecode(#[from] rmp_serde::decode::Error),
