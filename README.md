@@ -42,6 +42,10 @@ cargo add serdeio --features csv,yaml
 | MessagePack | `.msgpack`, `.mpack`, `.mpk` | ✓             | ✓                | `messagepack` |
 | TOML        | `.toml`                      | ✓             | ✗                | `toml`        |
 
+The `yaml` feature uses [`yaml_serde`](https://github.com/yaml/yaml-serde).
+If you name the inner type of `Error::Yaml` directly, change
+`serde_yaml::Error` to `yaml_serde::Error`.
+
 # Features
 
 - **Lightweight**: Minimal dependencies with feature-gated optional formats
